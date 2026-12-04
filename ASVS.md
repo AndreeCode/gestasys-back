@@ -223,7 +223,7 @@ Los timestamps del log van en UTC ISO-8601 (`2026-11-22T19:28:55Z`) y en la BD c
 | 14.1.x Clasificación | Cumple | Ver [Clasificación de datos](#clasificación-de-datos-v1411-y-v1412) |
 | 14.2.1 Datos sensibles fuera de la URL | Cumple | Búsqueda y export por `POST /pregnancies/search` y `/export` |
 | 14.2.2 Sin caché de datos sensibles | Cumple | `Cache-Control: no-store` en el back y páginas dinámicas en Next |
-| 14.2.4 Retención | Cumple | Borrado lógico de gestantes y `BACKUP_KEEP` |
+| 14.2.4 Retención | Cumple | Borrado lógico de gestantes y retención de backups `BACKUP_KEEP_DAILY/WEEKLY/MONTHLY` (7/4/3) |
 | 14.3.1 Limpiar al salir | Cumple | `Clear-Site-Data: "cache", "storage"` en `/signed-out` y `/session-expired` |
 | 14.3.2 a 14.3.3 Almacenamiento del navegador | Cumple | No se guardan datos de pacientes en `localStorage` y el token nunca llega al JS |
 

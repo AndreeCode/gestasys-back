@@ -35,10 +35,13 @@ LEFT JOIN LATERAL (
 """
 
 FILTER_WHERE = """
-WHERE ($1::text IS NULL OR p.code ILIKE '%' || $1 || '%' OR p.dni LIKE $1 || '%'
-       OR (p.first_names || ' ' || p.last_names) ILIKE '%' || $1 || '%'
-       OR (p.last_names || ' ' || p.first_names) ILIKE '%' || $1 || '%'
-       OR p.clinical_record ILIKE $1 OR p.phone LIKE '%' || $1 || '%')
+WHERE ($1::text[] IS NULL OR NOT EXISTS (
+         SELECT 1 FROM unnest($1::text[]) AS s(term)
+         WHERE NOT (
+             translate(lower(p.last_names || ' ' || p.first_names || ' ' || p.code || ' ' || coalesce(p.clinical_record, '')),
+                       'áéíóúüàèìòùñÁÉÍÓÚÜÀÈÌÒÙÑ', 'aeiouuaeiounaeiouuaeioun') LIKE '%' || s.term || '%'
+             OR coalesce(p.dni, '') LIKE s.term || '%'
+             OR coalesce(p.phone, '') LIKE '%' || s.term || '%')))
   AND ($2::uuid[] IS NULL OR p.health_facility_id = ANY($2))
   AND ($3::text IS NULL OR p.status::text = $3)
   AND ($4::text IS NULL OR p.risk_level::text = $4)
@@ -62,7 +65,34 @@ WHERE ($1::text IS NULL OR p.code ILIKE '%' || $1 || '%' OR p.dni LIKE $1 || '%'
                                     ORDER BY x.control_date DESC, x.created_at DESC LIMIT 1) < CURRENT_DATE))
   AND ($14::date IS NULL OR p.created_at >= $14::date)
   AND ($15::date IS NULL OR p.created_at < $15::date + 1)
-"""
+  AND ($16::text IS NULL
+       OR ($16 = '1' AND p.status <> 'completed' AND p.last_menstrual_period > CURRENT_DATE - 98)
+       OR ($16 = '2' AND p.status <> 'completed' AND p.last_menstrual_period <= CURRENT_DATE - 98
+           AND p.last_menstrual_period > CURRENT_DATE - 196)
+       OR ($16 = '3' AND p.status <> 'completed' AND p.last_menstrual_period <= CURRENT_DATE - 196)
+       OR ($16 = 'unknown' AND p.last_menstrual_period IS NULL))
+  AND ($17::text IS NULL OR (
+       SELECT ($17 = 'today' AND na.d = CURRENT_DATE)
+           OR ($17 = 'week' AND na.d BETWEEN CURRENT_DATE AND CURRENT_DATE + 7)
+           OR ($17 = 'none' AND p.status <> 'completed' AND na.d IS NULL)
+       FROM (SELECT (SELECT x.next_appointment FROM prenatal_controls x WHERE x.pregnancy_id = p.id
+                     ORDER BY x.control_date DESC, x.created_at DESC LIMIT 1) AS d) na))
+  AND ($18::text IS NULL OR translate(lower(coalesce(nullif(p.province, ''),
+       (SELECT hf.province FROM health_facilities hf WHERE hf.id = p.health_facility_id), '')), {FOLD}) = $18)
+  AND ($19::text IS NULL OR translate(lower(coalesce(nullif(p.district, ''),
+       (SELECT hf.district FROM health_facilities hf WHERE hf.id = p.health_facility_id), '')), {FOLD}) = $19)
+  AND ($20::text IS NULL OR ($20 = 'manual') = (coalesce(p.source, 'manual') = 'manual'))
+  AND ($21::text IS NULL OR ($21 = 'anemia') = EXISTS (
+       SELECT 1
+       FROM jsonb_array_elements(coalesce(p.clinical_data, '[]'::jsonb)) s,
+            jsonb_array_elements(coalesce(s -> 'items', '[]'::jsonb)) i
+       WHERE coalesce(i ->> 'value', '') <> ''
+         AND translate(lower(s ->> 'section'), {FOLD}) LIKE (CASE $21
+             WHEN 'no_lab' THEN 'examenes aux%' WHEN 'no_ultrasound' THEN 'ecografia%'
+             WHEN 'no_vaccines' THEN 'vacunas%' WHEN 'no_birth_plan' THEN 'plan de parto%'
+             WHEN 'no_dental' THEN 'odontolog%' WHEN 'anemia' THEN 'control de hemoglobina%' END)
+         AND translate(lower(i ->> 'label'), {FOLD}) LIKE (CASE $21 WHEN 'no_lab' THEN 'i bateria%' ELSE '%' END)))
+""".replace("{FOLD}", "'áéíóúüàèìòùñÁÉÍÓÚÜÀÈÌÒÙÑ', 'aeiouuaeiounaeiouuaeioun'")
 
 
 def pct(part: int, total: int) -> float:
@@ -73,7 +103,7 @@ class PregnancyRepository:
     async def get_all(self, conn: asyncpg.Connection, f: PregnancyFilter, limit: int, offset: int) -> tuple[list[Pregnancy], int]:
         total = await conn.fetchval("SELECT count(*) FROM pregnancies p" + FILTER_WHERE, *f.args())
         rows = await conn.fetch(
-            SELECT_PREGNANCY + FILTER_WHERE + " ORDER BY p.created_at DESC, p.code DESC LIMIT $16 OFFSET $17",
+            SELECT_PREGNANCY + FILTER_WHERE + " ORDER BY p.created_at DESC, p.code DESC LIMIT $22 OFFSET $23",
             *f.args(),
             limit,
             offset,
@@ -303,6 +333,19 @@ class PregnancyRepository:
             last_names,
         )
         return from_row(Pregnancy, row) if row else None
+
+    async def locations(self, conn: asyncpg.Connection, facility_ids: Optional[list[UUID]]) -> list[asyncpg.Record]:
+        return await conn.fetch(
+            """
+            SELECT DISTINCT upper(trim(coalesce(nullif(p.province, ''), hf.province, ''))) AS province,
+                   upper(trim(coalesce(nullif(p.district, ''), hf.district, ''))) AS district
+            FROM pregnancies p
+            LEFT JOIN health_facilities hf ON hf.id = p.health_facility_id
+            WHERE p.active AND ($1::uuid[] IS NULL OR p.health_facility_id = ANY($1))
+            ORDER BY 1, 2
+            """,
+            facility_ids,
+        )
 
 
 pregnancyRepository = PregnancyRepository()

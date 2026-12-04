@@ -24,3 +24,8 @@ async def create_micro_network(body: MicroNetworkCreateRequest):
 @router.put("/{micro_network_id}", dependencies=[Depends(require_permission("micro_network.put"))])
 async def update_micro_network(micro_network_id: str, body: MicroNetworkUpdateRequest):
     return await microNetworkHandler.update(micro_network_id, body)
+
+
+@router.delete("/{micro_network_id}", dependencies=[Depends(require_permission("micro_network.delete"))])
+async def delete_micro_network(micro_network_id: str):
+    return await microNetworkHandler.delete(micro_network_id)

@@ -60,6 +60,31 @@ def next_run(now: Optional[datetime] = None) -> datetime:
     return run if run > now else run + timedelta(days=1)
 
 
+def retained(backups: list[Backup], daily: int, weekly: int, monthly: int) -> set[UUID]:
+    done = sorted(
+        (b for b in backups if b.status == "completed" and b.started_at),
+        key=lambda b: b.started_at,
+        reverse=True,
+    )
+    keep: set[UUID] = set()
+    buckets = (
+        (daily, lambda d: d.date()),
+        (weekly, lambda d: tuple(d.isocalendar())[:2]),
+        (monthly, lambda d: (d.year, d.month)),
+    )
+    for limit, period in buckets:
+        seen: set = set()
+        for b in done:
+            slot = period(b.started_at.astimezone())
+            if slot in seen:
+                continue
+            if len(seen) >= limit:
+                break
+            seen.add(slot)
+            keep.add(b.id)
+    return keep
+
+
 class BackupService:
     def __init__(self):
         self._lock = asyncio.Lock()
@@ -87,7 +112,11 @@ class BackupService:
             "auto_enabled": config.backup_enabled and config.backup_auto,
             "schedule": f"{config.backup_hour:02d}:{config.backup_minute:02d}",
             "next_run_at": next_run() if config.backup_enabled and config.backup_auto else None,
-            "keep": config.backup_keep,
+            "keep": {
+                "daily": config.backup_keep_daily,
+                "weekly": config.backup_keep_weekly,
+                "monthly": config.backup_keep_monthly,
+            },
             "pg_dump_available": pg_dump_available(),
             "running": summary["running"],
             "total_size_bytes": summary["total_size_bytes"],
@@ -228,12 +257,20 @@ class BackupService:
         await self._remove(backup)
 
     async def _prune(self) -> None:
-        if config.backup_keep <= 0:
+        daily, weekly, monthly = config.backup_keep_daily, config.backup_keep_weekly, config.backup_keep_monthly
+        if daily <= 0 and weekly <= 0 and monthly <= 0:
             return
         async with connection() as conn:
-            old = await backupRepository.old_automatic(conn, config.backup_keep)
-        for backup in old:
+            automatic = await backupRepository.automatic(conn)
+        keep = retained(automatic, daily, weekly, monthly)
+        failed_before = datetime.now().astimezone() - timedelta(days=max(daily, 1))
+        for backup in automatic:
+            if backup.id in keep:
+                continue
+            if backup.status != "completed" and backup.started_at and backup.started_at > failed_before:
+                continue
             await self._remove(backup)
+            logger.info(f"Backup automatico depurado por la politica de retencion: {backup.file_name or backup.id}")
 
     def secure_files(self) -> None:
         directory = backup_dir()

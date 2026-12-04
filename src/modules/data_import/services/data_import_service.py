@@ -297,10 +297,14 @@ class DataImportService:
             template = await minsaTemplateService.get(conn)
             columns = template.build_columns(None)
             p = await pregnancyRepository.get_by_id(conn, pregnancy_id)
-            if p is None or not in_scope(p.health_facility_id, scope):
+            if p is None or not p.active or not in_scope(p.health_facility_id, scope):
                 raise NotFoundError("Registro de gestante no encontrado")
             rows, fills = await self._minsa_rows(conn, [p], 0, columns, template)
-        return {"id": str(p.id), "code": p.code, "keys": [c.key for c in columns], "row": rows[0], "fills": fills[0]}
+        return {
+            "id": str(p.id), "code": p.code, "keys": [c.key for c in columns], "row": rows[0], "fills": fills[0],
+            "first_names": p.first_names, "last_names": p.last_names,
+            "health_facility_id": str(p.health_facility_id) if p.health_facility_id else None,
+        }
 
     async def export_minsa(self, f: PregnancyFilter, sections: Optional[set[str]]) -> tuple[bytes, int]:
         async with connection() as conn:

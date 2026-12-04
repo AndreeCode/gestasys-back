@@ -57,6 +57,12 @@ def body_filter(body: PregnancySearchRequest, scope: Optional[Scope]):
             "missed": body.missed,
             "created_from": body.created_from,
             "created_to": body.created_to,
+            "trimester": body.trimester,
+            "appointment": body.appointment,
+            "province": body.province,
+            "district": body.district,
+            "source": body.source,
+            "clinical": body.clinical,
         },
     )
 
@@ -74,6 +80,11 @@ async def export_pregnancies_post(body: PregnancySearchRequest, scope: Optional[
 @router.get("/stats", dependencies=[Depends(require_permission("pregnancy.get"))])
 async def get_pregnancy_stats(health_facility_id: Optional[str] = None, scope: Optional[Scope] = Depends(facility_scope)):
     return await pregnancyHandler.stats(health_facility_id, scope)
+
+
+@router.get("/locations", dependencies=[Depends(require_permission("pregnancy.get"))])
+async def get_pregnancy_locations(scope: Optional[Scope] = Depends(facility_scope)):
+    return await pregnancyHandler.locations(scope)
 
 
 @router.get("/export", dependencies=[Depends(require_permission("pregnancy.export")), Depends(throttle("export", 10, 600))])
@@ -120,6 +131,11 @@ async def get_pregnancy_by_id(pregnancy_id: str, scope: Optional[Scope] = Depend
 @router.get("/{pregnancy_id}/history", dependencies=[Depends(require_permission("pregnancy.get"))])
 async def get_pregnancy_history(pregnancy_id: str, scope: Optional[Scope] = Depends(facility_scope)):
     return await pregnancyHandler.history(pregnancy_id, scope)
+
+
+@router.get("/{pregnancy_id}/minsa", dependencies=[Depends(require_permission("pregnancy.get"))])
+async def get_pregnancy_minsa(pregnancy_id: str, scope: Optional[Scope] = Depends(facility_scope)):
+    return await dataImportHandler.get_minsa(pregnancy_id, scope)
 
 
 @router.put("/{pregnancy_id}/minsa", dependencies=[Depends(require_permission("pregnancy.put"))])

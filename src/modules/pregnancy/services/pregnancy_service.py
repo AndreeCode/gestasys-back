@@ -123,6 +123,13 @@ class PregnancyService:
         async with connection() as conn:
             return await pregnancyRepository.stats(conn, facility_ids)
 
+    async def locations(self, facility_ids: Optional[list[UUID]]) -> dict:
+        async with connection() as conn:
+            rows = await pregnancyRepository.locations(conn, facility_ids)
+        provinces = sorted({r["province"] for r in rows if r["province"]})
+        districts = [{"province": r["province"] or None, "district": r["district"]} for r in rows if r["district"]]
+        return {"provinces": provinces, "districts": districts}
+
     async def create_in(self, conn: asyncpg.Connection, p: Pregnancy, scope: Optional[Scope] = None) -> UUID:
         ensure_scope(p, scope)
         normalize(p)

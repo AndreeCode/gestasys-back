@@ -13,6 +13,7 @@ PERMISSIONS: dict[str, str] = {
     "micro_network.get": "Listar microredes",
     "micro_network.post": "Crear microredes",
     "micro_network.put": "Editar microredes",
+    "micro_network.delete": "Eliminar microredes",
     "health_facility.get": "Listar establecimientos de salud",
     "health_facility.post": "Crear establecimientos de salud",
     "health_facility.put": "Editar establecimientos de salud",

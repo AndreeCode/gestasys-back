@@ -73,9 +73,9 @@ class BackupRepository:
             sha256,
         )
 
-    async def old_automatic(self, conn: asyncpg.Connection, keep: int) -> list[Backup]:
+    async def automatic(self, conn: asyncpg.Connection) -> list[Backup]:
         rows = await conn.fetch(
-            SELECT_BACKUP + " WHERE b.kind = 'automatic' AND b.status <> 'running' ORDER BY b.started_at DESC OFFSET $1", keep
+            SELECT_BACKUP + " WHERE b.kind = 'automatic' AND b.status <> 'running' ORDER BY b.started_at DESC"
         )
         return [from_row(Backup, row) for row in rows]
 

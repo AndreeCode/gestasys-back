@@ -86,5 +86,16 @@ class MicroNetworkService:
             await microNetworkRepository.update(conn, m)
         return await self.get_by_id(network_id)
 
+    async def delete(self, network_id: UUID) -> str:
+        await self.get_by_id(network_id)
+        async with transaction() as conn:
+            try:
+                async with conn.transaction():
+                    await microNetworkRepository.delete(conn, network_id)
+                return "physical"
+            except asyncpg.ForeignKeyViolationError:
+                await microNetworkRepository.deactivate(conn, network_id)
+                return "logical"
+
 
 microNetworkService = MicroNetworkService()

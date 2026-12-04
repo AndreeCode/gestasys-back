@@ -87,7 +87,9 @@ class Config:
     backup_auto: bool = _bool("BACKUP_AUTO", True)
     backup_hour: int = _int("BACKUP_HOUR", 2)
     backup_minute: int = _int("BACKUP_MINUTE", 0)
-    backup_keep: int = _int("BACKUP_KEEP", 14)
+    backup_keep_daily: int = _int("BACKUP_KEEP_DAILY", 7)
+    backup_keep_weekly: int = _int("BACKUP_KEEP_WEEKLY", 4)
+    backup_keep_monthly: int = _int("BACKUP_KEEP_MONTHLY", 3)
     pg_dump_path: str = os.getenv("PG_DUMP_PATH", "pg_dump")
     backup_encryption_key: str = _secret("BACKUP_ENCRYPTION_KEY")
 

@@ -108,6 +108,12 @@ class PregnancySearchRequest(StrictModel):
     missed: Optional[bool] = None
     created_from: Optional[date] = None
     created_to: Optional[date] = None
+    trimester: Optional[Literal["1", "2", "3", "unknown"]] = None
+    appointment: Optional[Literal["today", "week", "none"]] = None
+    province: Optional[str] = Field(default=None, max_length=100)
+    district: Optional[str] = Field(default=None, max_length=100)
+    source: Optional[Literal["manual", "import"]] = None
+    clinical: Optional[Literal["no_lab", "no_ultrasound", "no_vaccines", "no_birth_plan", "no_dental", "anemia"]] = None
     sections: Optional[list[Annotated[str, Field(max_length=40, pattern=r"^[a-z0-9-]+$")]]] = Field(default=None, max_length=40)
 
 
@@ -150,6 +156,10 @@ class PregnancyHandler:
         facility = restrict_facility(parse_optional_uuid(health_facility_id, "health_facility_id"), scope)
         stats = await pregnancyService.stats(facility)
         return success(200, "Estadisticas obtenidas correctamente", stats)
+
+    async def locations(self, scope: Optional[Scope] = None):
+        data = await pregnancyService.locations(restrict_facility(None, scope))
+        return success(200, "Provincias y distritos obtenidos correctamente", data)
 
     async def get_by_id(self, pregnancy_id: str, scope: Optional[Scope] = None):
         p = await pregnancyService.get_by_id(parse_uuid(pregnancy_id, "pregnancy_id"), scope)

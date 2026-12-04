@@ -71,5 +71,11 @@ class MicroNetworkRepository:
             m.active,
         )
 
+    async def deactivate(self, conn: asyncpg.Connection, network_id: UUID) -> None:
+        await conn.execute("UPDATE micro_networks SET active = FALSE WHERE id = $1", network_id)
+
+    async def delete(self, conn: asyncpg.Connection, network_id: UUID) -> None:
+        await conn.execute("DELETE FROM micro_networks WHERE id = $1", network_id)
+
 
 microNetworkRepository = MicroNetworkRepository()

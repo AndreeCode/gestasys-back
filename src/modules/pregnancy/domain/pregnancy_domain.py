@@ -1,3 +1,5 @@
+import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Optional
@@ -78,6 +80,20 @@ class Pregnancy:
         return data
 
 
+def fold_text(text: Optional[str]) -> Optional[str]:
+    if not text or not text.strip():
+        return None
+    return "".join(c for c in unicodedata.normalize("NFKD", " ".join(text.lower().split())) if not unicodedata.combining(c))
+
+
+def search_terms(q: Optional[str]) -> Optional[list[str]]:
+    if not q:
+        return None
+    folded = fold_text(q) or ""
+    terms = [re.sub(r"([\\%_])", r"\\\1", t[:60]) for t in folded.split() if t][:6]
+    return terms or None
+
+
 @dataclass
 class PregnancyFilter:
     q: Optional[str] = None
@@ -95,10 +111,17 @@ class PregnancyFilter:
     missed: Optional[bool] = None
     created_from: Optional[date] = None
     created_to: Optional[date] = None
+    trimester: Optional[str] = None
+    appointment: Optional[str] = None
+    province: Optional[str] = None
+    district: Optional[str] = None
+    source: Optional[str] = None
+    clinical: Optional[str] = None
 
     def args(self) -> list:
         return [
-            self.q, self.health_facility_ids, self.status, self.risk_level, self.active, self.due_from, self.due_to,
+            search_terms(self.q), self.health_facility_ids, self.status, self.risk_level, self.active, self.due_from, self.due_to,
             self.mark, self.micro_network_id, self.age_group, self.insurance, self.controls, self.missed,
-            self.created_from, self.created_to,
+            self.created_from, self.created_to, self.trimester, self.appointment, fold_text(self.province),
+            fold_text(self.district), self.source, self.clinical,
         ]

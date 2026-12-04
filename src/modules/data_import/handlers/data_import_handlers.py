@@ -64,6 +64,10 @@ class DataImportHandler:
             200, "Vista en formato MINSA obtenida correctamente", data, {"total": total, "limit": limit, "offset": offset}
         )
 
+    async def get_minsa(self, pregnancy_id: str, scope: Optional[Scope]):
+        row = await dataImportService.minsa_row(parse_uuid(pregnancy_id, "pregnancy_id"), scope)
+        return success(200, "Registro en formato MINSA obtenido correctamente", row)
+
     async def update_minsa(
         self, pregnancy_id: str, cells: dict[str, str], scope: Optional[Scope], user_id: UUID, can_controls: bool
     ):

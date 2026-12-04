@@ -33,6 +33,25 @@ TEXT_FIELDS = {
     "f:district": ("district", 100),
     "f:locality": ("locality", 150),
 }
+NAME_KEYS = ("f:last_names", "f:first_names")
+
+
+def _pop_names(cells: dict[str, str]) -> Optional[tuple[str, str]]:
+    if not any(k in cells for k in NAME_KEYS):
+        return None
+    last = " ".join(cells.pop("f:last_names", "").split()).upper()
+    first = " ".join(cells.pop("f:first_names", "").split()).upper()
+    return last, first
+
+
+def _apply_names(p: Pregnancy, names: Optional[tuple[str, str]], errors: list[str]) -> None:
+    if names is None:
+        return
+    last, first = names
+    if not last or not first:
+        errors.append("APELLIDOS Y NOMBRES: escribe los apellidos y los nombres")
+        return
+    p.last_names, p.first_names = last, first
 
 
 def _date(label: str, value: str, errors: list[str], required: bool = False) -> Optional[date]:
@@ -194,6 +213,8 @@ class MinsaEditService:
     ) -> None:
         template = await minsaTemplateService.get()
         columns = {c.key: c for c in template.build_columns(None)}
+        cells = dict(cells)
+        names = _pop_names(cells)
         unknown = [k for k in cells if k not in columns or not columns[k].editable]
         if unknown:
             raise ValidationError(f"Estas columnas no se editan aqui: {', '.join(unknown[:5])}")
@@ -211,6 +232,7 @@ class MinsaEditService:
             if p is None or not p.active or not in_scope(p.health_facility_id, scope):
                 raise NotFoundError("Registro de gestante no encontrado")
             _apply_fields(p, groups["f"], errors, {k: c.label for k, c in columns.items()})
+            _apply_names(p, names, errors)
             termination = _apply_clinical(p, groups["c"], template) if groups["c"] else None
             if termination:
                 _, delivered = termination
@@ -245,6 +267,7 @@ class MinsaEditService:
         template = await minsaTemplateService.get()
         columns = {c.key: c for c in template.build_columns(None)}
         age = cells.pop("f:age", "").strip()
+        names = _pop_names(cells)
         unknown = [k for k in cells if k not in columns or not columns[k].editable]
         if unknown:
             raise ValidationError(f"Estas columnas no se registran aqui: {', '.join(unknown[:5])}")
@@ -255,13 +278,19 @@ class MinsaEditService:
         }
         if groups["apn"] and not can_controls:
             raise ForbiddenError("No tienes permiso para registrar controles prenatales")
-        if not groups["f"].get("f:full_name", "").strip():
+        if names is None and not groups["f"].get("f:full_name", "").strip():
             raise ValidationError("APELLIDOS Y NOMBRES es obligatorio")
 
         errors: list[str] = []
         p = Pregnancy(id=None, first_names="", last_names="", birth_date=None, health_facility_id=facility_id, registered_by=user_id)
         ensure_scope(p, scope)
-        _apply_fields(p, {k: v for k, v in groups["f"].items() if v.strip() or k == "f:full_name"}, errors, {k: c.label for k, c in columns.items()})
+        _apply_fields(
+            p,
+            {k: v for k, v in groups["f"].items() if v.strip() or (k == "f:full_name" and names is None)},
+            errors,
+            {k: c.label for k, c in columns.items()},
+        )
+        _apply_names(p, names, errors)
         if p.birth_date is None and not errors:
             estimated = estimate_birth_date(age, date.today()) if age else None
             if estimated is None:

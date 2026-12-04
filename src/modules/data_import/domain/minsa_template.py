@@ -307,6 +307,12 @@ HEADER_FILLS: list[tuple[Optional[str], Optional[str], Optional[str]]] = [
     ('FFFF66', 'FFFF66', 'FFFF66'),
 ]
 
+EXTRA_COLUMNS: list[tuple[str, str, str, str, str]] = [
+    ("c:eco2_weeks", "c:37", "Ecografía Obstétrica", "II Trimestre ( Edad Gest.)", ""),
+    ("c:eco2_date", "c:eco2_weeks", "Ecografía Obstétrica", "FECHA II Trimestre (dd/mm/aa)", ""),
+    ("c:father_dni", "c:85", "DATOS DEL PADRE", "DNI", ""),
+]
+
 NOT_EDITABLE = {"n", "f:renaes", "f:micro_network", "f:facility", "f:age", "other"}
 MARKS_FILL = ("6B7280", "9CA3AF", "D1D5DB")
 KIND_ORDER = {"id": 0, "fixed": 1, "apn": 2, "clinical": 3, "custom": 3}
@@ -417,7 +423,30 @@ def default_template() -> list["TemplateColumn"]:
                 fills=header_fill(clinical_start + index), match_section=section, match_label=match, occ=seen[k],
             )
         )
-    return out
+    return with_builtin_extras(out)
+
+
+def with_builtin_extras(defs: list[TemplateColumn]) -> list[TemplateColumn]:
+    have = {d.key for d in defs}
+    missing = [extra for extra in EXTRA_COLUMNS if extra[0] not in have]
+    if not missing:
+        return defs
+    ordered = sorted(defs, key=lambda d: (KIND_ORDER.get(d.kind, 3), d.position))
+    for key, after, section, group, label in missing:
+        anchor = next((i for i, d in enumerate(ordered) if d.key == after), None)
+        base = ordered[anchor] if anchor is not None else None
+        column = TemplateColumn(
+            key, "clinical", 0, base.section if base else section, group, label, 14,
+            fills=base.fills if base else (None, None, None), match_section=section,
+            match_label=item_label(section, group, label), occ=1,
+        )
+        if anchor is None:
+            ordered.append(column)
+        else:
+            ordered.insert(anchor + 1, column)
+    for position, d in enumerate(ordered):
+        d.position = position
+    return ordered
 
 
 class Template:

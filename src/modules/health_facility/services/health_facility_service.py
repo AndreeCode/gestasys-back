@@ -103,8 +103,13 @@ class HealthFacilityService:
             if await healthFacilityRepository.is_used(conn, facility_id):
                 await healthFacilityRepository.deactivate(conn, facility_id)
                 return "logical"
-            await healthFacilityRepository.delete(conn, facility_id)
-            return "physical"
+            try:
+                async with conn.transaction():
+                    await healthFacilityRepository.delete(conn, facility_id)
+                return "physical"
+            except asyncpg.ForeignKeyViolationError:
+                await healthFacilityRepository.deactivate(conn, facility_id)
+                return "logical"
 
 
 healthFacilityService = HealthFacilityService()

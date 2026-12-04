@@ -45,5 +45,11 @@ class MicroNetworkHandler:
         m = await microNetworkService.update(parse_uuid(network_id, "micro_network_id"), body.model_dump(exclude_unset=True))
         return success(200, "Microred actualizada correctamente", m.to_dict())
 
+    async def delete(self, network_id: str):
+        mode = await microNetworkService.delete(parse_uuid(network_id, "micro_network_id"))
+        if mode == "logical":
+            return success(200, "La microred tiene establecimientos, usuarios o importaciones: se desactivo en lugar de eliminarse")
+        return success(200, "Microred eliminada correctamente")
+
 
 microNetworkHandler = MicroNetworkHandler()

@@ -8,7 +8,7 @@ from ....core.db.connection import connection, transaction
 from ....core.http.app_error import ValidationError
 from ....core.http.validation import clean
 from ..domain.minsa_format import item_label
-from ..domain.minsa_template import DEFAULT_TEMPLATE, Template, TemplateColumn, default_template
+from ..domain.minsa_template import DEFAULT_TEMPLATE, Template, TemplateColumn, default_template, with_builtin_extras
 from ..repositories.minsa_template_repositories import minsaTemplateRepository
 
 HEX = re.compile(r"^[0-9A-F]{6}$")
@@ -29,7 +29,7 @@ class MinsaTemplateService:
             async with connection() as own:
                 return await self.get(own)
         defs = await minsaTemplateRepository.get_all(conn)
-        return Template(defs) if defs else DEFAULT_TEMPLATE
+        return Template(with_builtin_extras(defs)) if defs else DEFAULT_TEMPLATE
 
     async def definitions(self) -> dict:
         template = await self.get()
