@@ -121,7 +121,7 @@ Los timestamps del log van en UTC ISO-8601 (`2026-11-22T19:28:55Z`) y en la BD c
 | 2.1.1 Reglas de validación documentadas | Cumple | README («Reglas de negocio») y los modelos Pydantic |
 | 2.2.1 y 2.2.2 Validación del lado del servidor | Cumple | Pydantic y `Validator`. El front solo ayuda |
 | 2.2.3 Coherencia entre campos | Cumple | FPP y FUM, fecha del control dentro de FUM..hoy (trigger), un registro abierto por DNI |
-| 2.3.x Orden y límites de la lógica | Cumple | Flujo `pending → in_followup → completed`, contraseña temporal y MFA obligatorios antes de usar la app |
+| 2.3.x Orden y límites de la lógica | Cumple | Flujo `pending → in_followup → completed`, contraseña temporal obligatoria (y MFA si `MFA_REQUIRED`) antes de usar la app |
 | 2.4.1 Anti-automatización | Cumple | Ver [Operaciones costosas](#operaciones-costosas-v1513-y-v241) |
 
 ### V3 Seguridad del front web
@@ -160,7 +160,7 @@ Los timestamps del log van en UTC ISO-8601 (`2026-11-22T19:28:55Z`) y en la BD c
 | 6.2.11 y 6.2.12 Contraseñas comunes o filtradas | Cumple | `common_passwords.py` (top de SecLists + lista local en español) |
 | 6.3.1 Fuerza bruta | Cumple | Por IP y por cuenta, con el mismo trato para usuarios inexistentes |
 | 6.3.2 Sin cuentas por defecto | Cumple | En producción el seed genera contraseñas aleatorias y obliga a cambiarlas |
-| 6.3.3 MFA en nivel 2 | Cumple | TOTP obligatorio para `MFA_ROLES` (admin y coordinador) en producción (`MFA_REQUIRED`) |
+| 6.3.3 MFA en nivel 2 | No cumple (decisión del despliegue) | El TOTP sería obligatorio para `MFA_ROLES` en producción, pero `deploy/compose.yaml` pone `MFA_REQUIRED=false` a pedido del equipo: queda opcional por usuario. Para cumplir, quitar esa variable |
 | 6.3.4 Todas las vías de acceso con el mismo nivel | Cumple | Solo hay un login |
 | 6.4.1 a 6.4.3 Contraseñas temporales y recuperación | Cumple | Las asigna el personal, se cambian en el primer ingreso, vencen a las `TEMP_PASSWORD_HOURS` y el reset cierra las sesiones |
 | 6.4.4 Reset del MFA | Cumple | `DELETE /users/{id}/mfa`: solo otra persona con `user.put` que pueda administrar a ese usuario. Queda auditado y cierra las sesiones |
