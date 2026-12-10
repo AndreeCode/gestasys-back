@@ -76,6 +76,12 @@ class PregnancyUpdateRequest(StrictModel):
     active: Optional[bool] = None
 
 
+class PregnancyTransferRequest(StrictModel):
+    dni: str = Field(pattern=r"^[0-9]{8}$")
+    birth_date: date
+    health_facility_id: Optional[UUID] = None
+
+
 class MinsaCellsRequest(StrictModel):
     cells: dict[Annotated[str, Field(max_length=40, pattern=r"^(f|c|apn):[a-z0-9_:]+$")], Annotated[str, Field(max_length=1000)]] = Field(
         min_length=1, max_length=300
@@ -175,6 +181,10 @@ class PregnancyHandler:
     async def create(self, registered_by: UUID, scope: Optional[Scope], body: PregnancyCreateRequest):
         p = await pregnancyService.create(registered_by, body.model_dump(), scope)
         return success(201, f"Registro {p.code} creado correctamente", p.to_dict())
+
+    async def transfer(self, scope: Optional[Scope], body: PregnancyTransferRequest):
+        p, origin = await pregnancyService.transfer(body.dni, body.birth_date, body.health_facility_id, scope)
+        return success(200, f"Registro {p.code} trasladado de {origin} a {p.health_facility_name}", p.to_dict())
 
     async def update(self, pregnancy_id: str, body: PregnancyUpdateRequest, scope: Optional[Scope] = None):
         p = await pregnancyService.update(

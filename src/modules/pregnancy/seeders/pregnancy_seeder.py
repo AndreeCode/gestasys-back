@@ -8,10 +8,10 @@ from ..domain.pregnancy_domain import STATUS_COMPLETED, STATUS_IN_FOLLOWUP, STAT
 from ..services.pregnancy_service import pregnancyService
 
 NAMED = [
-    ("Maria Fernanda", "Lopez Quispe", "70123456", "CS-SANMARTIN", 28, STATUS_IN_FOLLOWUP, "low", 24),
-    ("Carla Andrea", "Ruiz Huaman", "70234567", "CS-SANTAROSA", 32, STATUS_PENDING, "medium", 9),
-    ("Rosa Elena", "Garcia Pariona", "70345678", "PS-ELCARMEN", 24, STATUS_COMPLETED, "low", 0),
-    ("Ana Lucia", "Mendoza Cardenas", "70456789", "CS-SANMARTIN", 30, STATUS_IN_FOLLOWUP, "high", 33),
+    ("Maria Fernanda", "Lopez Quispe", "70123456", "EESS-00003659", 28, STATUS_IN_FOLLOWUP, "low", 24),
+    ("Carla Andrea", "Ruiz Huaman", "70234567", "EESS-00003658", 32, STATUS_PENDING, "medium", 9),
+    ("Rosa Elena", "Garcia Pariona", "70345678", "EESS-00027666", 24, STATUS_COMPLETED, "low", 0),
+    ("Ana Lucia", "Mendoza Cardenas", "70456789", "EESS-00003659", 30, STATUS_IN_FOLLOWUP, "high", 33),
 ]
 
 FIRST_NAMES = ["Lucia", "Juana", "Yesenia", "Milagros", "Roxana", "Flor", "Karina", "Elizabeth", "Sonia", "Marleni",

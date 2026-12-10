@@ -81,7 +81,7 @@ class FacilityResolver:
     async def load(self) -> None:
         for f in await healthFacilityRepository.get_all(self.conn, None, None):
             if f.renaes:
-                self.by_renaes[f.renaes] = f
+                self.by_renaes[f.renaes.zfill(8)] = f
             self.by_key.setdefault(facility_key(f.name), f)
             self.by_key.setdefault(facility_key(f.code), f)
         self.loaded = True
@@ -90,6 +90,8 @@ class FacilityResolver:
         if not self.loaded:
             await self.load()
         renaes = re.sub(r"\D", "", record.get("renaes")) or None
+        if renaes and len(renaes) < 8:
+            renaes = renaes.zfill(8)
         name = record.get("facility")
         key = facility_key(name)
         facility = self.by_key.get(key) if name else None

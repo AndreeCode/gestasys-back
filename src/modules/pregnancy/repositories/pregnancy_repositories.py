@@ -184,6 +184,19 @@ class PregnancyRepository:
     async def set_status(self, conn: asyncpg.Connection, pregnancy_id: UUID, status: str) -> None:
         await conn.execute("UPDATE pregnancies SET status = $2::pregnancy_status WHERE id = $1", pregnancy_id, status)
 
+    async def transfer(self, conn: asyncpg.Connection, pregnancy_id: UUID, origin_id: UUID, target_id: UUID) -> bool:
+        moved = await conn.fetchval(
+            """
+            UPDATE pregnancies SET health_facility_id = $3
+            WHERE id = $1 AND health_facility_id = $2 AND active AND status <> 'completed'
+            RETURNING id
+            """,
+            pregnancy_id,
+            origin_id,
+            target_id,
+        )
+        return moved is not None
+
     async def deactivate(self, conn: asyncpg.Connection, pregnancy_id: UUID) -> None:
         await conn.execute("UPDATE pregnancies SET active = FALSE WHERE id = $1", pregnancy_id)
 

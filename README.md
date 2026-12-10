@@ -40,10 +40,14 @@ La app puede correr con un rol restringido llamado `gestasys_app`. Si ese rol ex
 | usuario | contraseña | rol | ámbito |
 |---|---|---|---|
 | `superadmin` | `Gestasys-Red-2026` | superadmin | toda la red |
-| `admin.belen` | `Microred-Belen-2026` | admin | Microred Belen |
-| `admin.sanjuan` | `Microred-SanJuan-2026` | admin | Microred San Juan Bautista |
-| `registrador.belen` | `Registro-SanMartin-2026` | registrador | C.S. San Martin (Microred Belen) |
-| `registrador.sanjuan` | `Registro-SanJuan-2026` | registrador | C.S. San Juan Bautista (Microred San Juan Bautista) |
+| `admin.huanta` | `Microred-Huanta-2026` | admin | Microred Huanta |
+| `admin.secce` | `Microred-Secce-2026` | admin | Microred San Jose de Secce |
+| `registrador.maynay` | `Registro-Maynay-2026` | registrador | P.S. Maynay (Microred Huanta) |
+| `registrador.secce` | `Registro-Secce-2026` | registrador | C.S. San Jose de Secce (Microred San Jose de Secce) |
+
+Esas contraseñas son solo de desarrollo: con `APP_ENV=production` el seed genera una temporal por usuario, la imprime una vez y obliga a cambiarla al ingresar.
+
+El seed carga la Red de Salud Huanta: 6 microredes y 43 EE.SS. (código `EESS-<RENAES>`, del listado RENIPRESS). El hospital de apoyo y el CSMC no pertenecen a ninguna microred. Tipos de seguro: `S.I.S`, `ESSALUD`, `SANIDAD F.A.P`, `SANIDAD PNP`, `NO REGISTRADO` (`pregnancy/domain/insurance.py`; las variantes como `SIS` o `ES SALUD` se normalizan al guardar o importar).
 
 ## Estructura
 
@@ -121,6 +125,7 @@ Todos van bajo `/api`. Los públicos son `GET /api`, `POST /api/auth/login` y `P
 | `/api/micro-networks` CRUD (el `DELETE` desactiva si tiene establecimientos, usuarios o importaciones) | `micro_network.*` |
 | `/api/pregnancies` CRUD (`?q=&health_facility_id=&status=&risk_level=&due_from=&due_to=&active=&limit=&offset=`), `GET /api/pregnancies/stats` | `pregnancy.*` |
 | `GET /api/pregnancies/export` (mismos filtros, `?delimiter=;`) | `pregnancy.export` |
+| `POST /api/pregnancies/transfer` `{dni, birth_date, health_facility_id?}`: trae a tu EE.SS. el registro abierto de una gestante de otro EE.SS., con sus controles y ficha (el de origen deja de verla; queda en su historial) | `pregnancy.post` + `pregnancy.put` |
 | `POST /api/pregnancies/import` (multipart `file`, `?dry_run=true`), `GET /api/pregnancies/import/template` | `pregnancy.import` |
 | `GET /api/imports`, `GET /api/imports/{id}` | `data_import.get` |
 | `/api/prenatal-controls` CRUD (`?pregnancy_id=&date_from=&date_to=`) | `prenatal_control.*` |

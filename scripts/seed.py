@@ -25,7 +25,7 @@ async def run(conn: asyncpg.Connection, demo: bool) -> None:
             f"{len(facilities)} establecimientos, {len(users)} usuarios"
         )
         if demo:
-            created = await seed_demo_pregnancies(conn, users["registrador.belen"], facilities)
+            created = await seed_demo_pregnancies(conn, users["registrador.maynay"], facilities)
             if created:
                 print(f"  ✓ demo: {created} registros de gestantes con sus controles")
             else:

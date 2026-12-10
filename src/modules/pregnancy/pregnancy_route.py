@@ -15,6 +15,7 @@ from .handlers.pregnancy_handlers import (
     MinsaCreateRequest,
     PregnancyCreateRequest,
     PregnancySearchRequest,
+    PregnancyTransferRequest,
     PregnancyUpdateRequest,
     Risk,
     Status,
@@ -105,6 +106,18 @@ async def create_pregnancy_minsa(request: Request, body: MinsaCreateRequest, sco
     principal = current_principal(request)
     can_controls = await user_has_permission(principal.user_id, "prenatal_control.post")
     return await dataImportHandler.create_minsa(body.cells, body.health_facility_id, scope, principal.user_id, can_controls)
+
+
+@router.post(
+    "/transfer",
+    dependencies=[
+        Depends(require_permission("pregnancy.post")),
+        Depends(require_permission("pregnancy.put")),
+        Depends(throttle("transfer", 10, 600)),
+    ],
+)
+async def transfer_pregnancy(body: PregnancyTransferRequest, scope: Optional[Scope] = Depends(facility_scope)):
+    return await pregnancyHandler.transfer(scope, body)
 
 
 @router.post("/minsa", dependencies=[Depends(require_permission("pregnancy.get"))])

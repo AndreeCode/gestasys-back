@@ -94,13 +94,15 @@ CREATE OR REPLACE FUNCTION audit_log_immutable()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    -- Las scope_* (migracion 005) son generadas desde details: en un trigger BEFORE aun valen NULL en NEW.
+    v_skip TEXT[] := ARRAY['chain_seq', 'prev_hash', 'row_hash', 'scope_health_facility_id', 'scope_micro_network_id'];
 BEGIN
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'audit_log es de solo escritura: no se pueden borrar registros';
     END IF;
     IF OLD.chain_seq IS NOT NULL
-       OR (to_jsonb(NEW) - 'chain_seq' - 'prev_hash' - 'row_hash')
-          IS DISTINCT FROM (to_jsonb(OLD) - 'chain_seq' - 'prev_hash' - 'row_hash') THEN
+       OR (to_jsonb(NEW) - v_skip) IS DISTINCT FROM (to_jsonb(OLD) - v_skip) THEN
         RAISE EXCEPTION 'audit_log es de solo escritura: no se pueden modificar registros';
     END IF;
     RETURN NEW;

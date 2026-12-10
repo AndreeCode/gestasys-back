@@ -29,6 +29,7 @@ Fuentes de aviso: `pip-audit` y `bun audit` (cada push y cada lunes), Dependabot
 |---|---|
 | Login y segundo factor | 10 por minuto por IP, y bloqueo de la cuenta tras 5 fallos (`LOGIN_*`) |
 | Reautenticación (configurar MFA, cerrar sesiones) | Cuenta como fallo de login, así que también bloquea la cuenta |
+| Traslado entre EE.SS. (`POST /pregnancies/transfer`) | 10 cada 10 min por usuario; exige DNI + fecha de nacimiento y responde lo mismo si no coincide cualquiera de los dos |
 | Export CSV (`GET`/`POST /pregnancies/export`) | 10 cada 10 min por usuario (`core/security/throttle.py`) |
 | Import CSV | 20 cada 10 min por usuario, 10 MB como máximo, cada fila en su propio savepoint |
 | Backup manual | 3 por hora por usuario, y solo uno a la vez |

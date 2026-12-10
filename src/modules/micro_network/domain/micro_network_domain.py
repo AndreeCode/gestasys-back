@@ -11,7 +11,7 @@ class MicroNetwork:
     id: Optional[UUID]
     code: str
     name: str
-    network: str = "Red de Salud Huamanga"
+    network: str = "Red de Salud Huanta"
     active: bool = True
     facility_count: int = 0
     pregnancy_count: int = 0

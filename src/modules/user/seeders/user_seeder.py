@@ -11,20 +11,20 @@ USERS = [
         "full_name": "Andrea Morales", "role": "superadmin", "dni": "72451836",
     },
     {
-        "username": "admin.belen", "email": "admin.belen@gestasys.pe", "password": "Microred-Belen-2026",
-        "full_name": "Carlos Ramirez", "role": "admin", "dni": "73318429", "micro_network": "MR-BELEN",
+        "username": "admin.huanta", "email": "admin.huanta@gestasys.pe", "password": "Microred-Huanta-2026",
+        "full_name": "Carlos Ramirez", "role": "admin", "dni": "71204583", "micro_network": "MR-HUANTA",
     },
     {
-        "username": "admin.sanjuan", "email": "admin.sanjuan@gestasys.pe", "password": "Microred-SanJuan-2026",
-        "full_name": "Rosa Huaman", "role": "admin", "dni": "74126503", "micro_network": "MR-SAN-JUAN-BAUTISTA",
+        "username": "admin.secce", "email": "admin.secce@gestasys.pe", "password": "Microred-Secce-2026",
+        "full_name": "Rosa Huaman", "role": "admin", "dni": "71935862", "micro_network": "MR-SAN-JOSE-DE-SECCE",
     },
     {
-        "username": "registrador.belen", "email": "registrador.belen@gestasys.pe", "password": "Registro-SanMartin-2026",
-        "full_name": "Lucia Torres", "role": "registrador", "dni": "75830214", "facility": "CS-SANMARTIN",
+        "username": "registrador.maynay", "email": "registrador.maynay@gestasys.pe", "password": "Registro-Maynay-2026",
+        "full_name": "Lucia Torres", "role": "registrador", "dni": "72608147", "facility": "EESS-00003659",
     },
     {
-        "username": "registrador.sanjuan", "email": "registrador.sanjuan@gestasys.pe", "password": "Registro-SanJuan-2026",
-        "full_name": "Miguel Quispe", "role": "registrador", "dni": "76219457", "facility": "CS-SANJUAN",
+        "username": "registrador.secce", "email": "registrador.secce@gestasys.pe", "password": "Registro-Secce-2026",
+        "full_name": "Miguel Quispe", "role": "registrador", "dni": "73741296", "facility": "EESS-00003667",
     },
 ]
 

@@ -367,7 +367,7 @@ class DataImportService:
             TEMPLATE_COLUMNS,
             [[
                 "", "70123456", "Maria Fernanda", "Lopez Quispe", "15/03/1998", "987654321", "Jr. Lima 123",
-                "CS-SANMARTIN", example_lmp, "", "2", "1", "Bajo", "Pendiente", "",
+                "EESS-00003659", example_lmp, "", "2", "1", "Bajo", "Pendiente", "",
                 "Deja 'codigo' vacio para crear; con codigo se actualiza",
             ]],
         )

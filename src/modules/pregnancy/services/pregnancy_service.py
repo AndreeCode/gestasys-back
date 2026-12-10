@@ -19,6 +19,7 @@ from ..domain.pregnancy_domain import (
     Pregnancy,
     PregnancyFilter,
 )
+from ..domain.insurance import normalize_insurance
 from ..repositories.pregnancy_repositories import pregnancyRepository
 
 FIELDS = (
@@ -36,7 +37,7 @@ def normalize(p: Pregnancy) -> None:
     p.address = clean(p.address)
     p.notes = clean(p.notes)
     p.clinical_record = clean(p.clinical_record)
-    p.insurance = clean(p.insurance)
+    p.insurance = normalize_insurance(clean(p.insurance))
     p.province = clean(p.province)
     p.district = clean(p.district)
     p.locality = clean(p.locality)
@@ -94,8 +95,17 @@ async def ensure_no_open_duplicate(conn: asyncpg.Connection, p: Pregnancy, scope
     other = await pregnancyRepository.get_open_by_dni(conn, p.dni)
     if other is not None and other.id != p.id:
         if not in_scope(other.health_facility_id, scope):
-            raise ConflictError(f"El DNI {p.dni} ya tiene un registro abierto en otro establecimiento")
+            raise ConflictError(
+                f"El DNI {p.dni} ya tiene un registro abierto en otro establecimiento: "
+                "usa 'Traer de otro EE.SS.' para continuar su atencion"
+            )
         raise ConflictError(f"Ya existe un registro abierto para el DNI {p.dni} ({other.code})")
+
+
+def same_birth_date(p: Pregnancy, birth_date: date) -> bool:
+    if p.birth_date_estimated:
+        return abs((p.birth_date - birth_date).days) <= 366
+    return p.birth_date == birth_date
 
 
 def ensure_scope(p: Pregnancy, scope: Optional[Scope]) -> None:
@@ -171,6 +181,26 @@ class PregnancyService:
         async with transaction() as conn:
             await self.update_in(conn, p, facility_changed, scope)
         return await self.get_by_id(pregnancy_id)
+
+    async def transfer(
+        self, dni: str, birth_date: date, target_id: Optional[UUID], scope: Optional[Scope]
+    ) -> tuple[Pregnancy, str]:
+        if target_id is None and scope is not None and len(scope.facility_ids) == 1:
+            target_id = scope.facility_ids[0]
+        if target_id is None:
+            raise ValidationError("Elige el establecimiento que atendera a la gestante")
+        if not in_scope(target_id, scope):
+            raise ForbiddenError("Solo puedes trasladar gestantes a los establecimientos a tu cargo")
+        async with transaction() as conn:
+            await healthFacilityService.ensure_active(conn, target_id)
+            p = await pregnancyRepository.get_open_by_dni(conn, dni)
+            if p is None or not same_birth_date(p, birth_date):
+                raise NotFoundError("No hay un registro abierto con ese DNI y fecha de nacimiento")
+            if p.health_facility_id == target_id:
+                raise ConflictError(f"La gestante ya pertenece a ese establecimiento ({p.code})")
+            if not await pregnancyRepository.transfer(conn, p.id, p.health_facility_id, target_id):
+                raise ConflictError("El registro cambio mientras se trasladaba, intenta de nuevo")
+        return await self.get_by_id(p.id, scope), p.health_facility_name
 
     async def delete(self, pregnancy_id: UUID, scope: Optional[Scope] = None) -> None:
         p = await self.get_by_id(pregnancy_id, scope)
