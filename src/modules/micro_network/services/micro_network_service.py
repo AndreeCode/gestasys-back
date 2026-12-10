@@ -55,7 +55,7 @@ class MicroNetworkService:
             id=None,
             code=(data.get("code") or code_from_name(name)).strip().upper(),
             name=name,
-            network=clean(data.get("network")) or "Red de Salud Huanta",
+            network=clean(data.get("network")) or "Red de Salud Huamanga",
             active=data.get("active") is not False,
         )
         validate(m)

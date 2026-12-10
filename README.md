@@ -47,7 +47,7 @@ La app puede correr con un rol restringido llamado `gestasys_app`. Si ese rol ex
 
 Esas contraseñas son solo de desarrollo: con `APP_ENV=production` el seed genera una temporal por usuario, la imprime una vez y obliga a cambiarla al ingresar.
 
-El seed carga la Red de Salud Huanta: 6 microredes y 43 EE.SS. (código `EESS-<RENAES>`, del listado RENIPRESS). El hospital de apoyo y el CSMC no pertenecen a ninguna microred. Tipos de seguro: `S.I.S`, `ESSALUD`, `SANIDAD F.A.P`, `SANIDAD PNP`, `NO REGISTRADO` (`pregnancy/domain/insurance.py`; las variantes como `SIS` o `ES SALUD` se normalizan al guardar o importar).
+El seed carga la Red de Salud Huamanga: 6 microredes y 43 EE.SS. (código `EESS-<RENAES>`, del listado RENIPRESS). El hospital de apoyo y el CSMC no pertenecen a ninguna microred. Tipos de seguro: `S.I.S`, `ESSALUD`, `SANIDAD F.A.P`, `SANIDAD PNP`, `NO REGISTRADO` (`pregnancy/domain/insurance.py`; las variantes como `SIS` o `ES SALUD` se normalizan al guardar o importar).
 
 ## Estructura
 

@@ -3,7 +3,7 @@ from uuid import UUID
 
 import asyncpg
 
-NETWORK = "Red de Salud Huanta"
+NETWORK = "Red de Salud Huamanga"
 PROVINCE = "Huanta"
 
 MICRO_NETWORKS = [
