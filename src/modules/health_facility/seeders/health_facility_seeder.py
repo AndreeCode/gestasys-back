@@ -7,6 +7,8 @@ NETWORK = "Red de Salud Huamanga"
 PROVINCE = "Huanta"
 
 MICRO_NETWORKS = [
+    ("MR-BELEN", "Microred Belen"),
+    ("MR-SAN-JUAN-BAUTISTA", "Microred San Juan Bautista"),
     ("MR-HUANTA", "Microred Huanta"),
     ("MR-HUAMANGUILLA", "Microred Huamanguilla"),
     ("MR-LURICOCHA", "Microred Luricocha"),
@@ -62,8 +64,25 @@ FACILITIES: list[tuple[str, str, str, str, Optional[str]]] = [
 ]
 
 
+HUAMANGA_FACILITIES = [
+    ("CS-SANMARTIN", "C.S. San Martin", "Centro de Salud", "Ayacucho", "MR-BELEN"),
+    ("CS-SANTAROSA", "C.S. Santa Rosa", "Centro de Salud", "Ayacucho", "MR-BELEN"),
+    ("PS-ELCARMEN", "P.S. El Carmen", "Puesto de Salud", "Carmen Alto", "MR-BELEN"),
+    ("CS-SANJUAN", "C.S. San Juan Bautista", "Centro de Salud", "San Juan Bautista", "MR-SAN-JUAN-BAUTISTA"),
+    ("HR-AYACUCHO", "H. Regional de Ayacucho", "Hospital", "Ayacucho", "MR-SAN-JUAN-BAUTISTA"),
+]
+
+
 def facility_code(renaes: str) -> str:
     return f"EESS-{renaes}"
+
+
+def all_facilities() -> list[tuple[str, Optional[str], str, str, str, str, Optional[str]]]:
+    rows = [(code, None, name, category, district, "Huamanga", network)
+            for code, name, category, district, network in HUAMANGA_FACILITIES]
+    rows += [(facility_code(renaes), renaes, name, category, district, PROVINCE, network)
+             for renaes, name, category, district, network in FACILITIES]
+    return rows
 
 
 async def seed_micro_networks(conn: asyncpg.Connection) -> dict[str, UUID]:
@@ -84,8 +103,7 @@ async def seed_micro_networks(conn: asyncpg.Connection) -> dict[str, UUID]:
 
 async def seed_health_facilities(conn: asyncpg.Connection, networks: dict[str, UUID]) -> dict[str, UUID]:
     ids: dict[str, UUID] = {}
-    for renaes, name, category, district, network in FACILITIES:
-        code = facility_code(renaes)
+    for code, renaes, name, category, district, province, network in all_facilities():
         network_id = networks[network] if network else None
         existing = await conn.fetchval(
             """
@@ -108,7 +126,7 @@ async def seed_health_facilities(conn: asyncpg.Connection, networks: dict[str, U
                 name,
                 category,
                 district,
-                PROVINCE,
+                province,
                 renaes,
                 network_id,
             )
@@ -128,7 +146,7 @@ async def seed_health_facilities(conn: asyncpg.Connection, networks: dict[str, U
                 renaes,
                 category,
                 district,
-                PROVINCE,
+                province,
             )
         ids[code] = existing
     return ids
